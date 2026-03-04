@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>Barevné piánko</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 2rem;
+      margin-bottom: 40px;
+      letter-spacing: 3px;
+      text-shadow: 0 0 20px rgba(255,255,255,0.3);
+    }
+
+    .piano {
+      display: flex;
+      gap: 8px;
+      padding: 30px;
+      background: #0f0f1a;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .key {
+      width: 90px;
+      height: 220px;
+      border-radius: 8px 8px 14px 14px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.07s ease;
+      border: none;
+      outline: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 18px;
+      user-select: none;
+    }
+
+    .key span {
+      color: rgba(255,255,255,0.85);
+      font-size: 1rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .key:nth-child(1) {
+      background: linear-gradient(180deg, #ff6b6b, #c0392b);
+      box-shadow: 0 8px 0 #7b241c, 0 10px 20px rgba(255,107,107,0.4);
+    }
+    .key:nth-child(2) {
+      background: linear-gradient(180deg, #ffd93d, #f39c12);
+      box-shadow: 0 8px 0 #9a6310, 0 10px 20px rgba(255,217,61,0.4);
+    }
+    .key:nth-child(3) {
+      background: linear-gradient(180deg, #6bcb77, #27ae60);
+      box-shadow: 0 8px 0 #1a7a43, 0 10px 20px rgba(107,203,119,0.4);
+    }
+    .key:nth-child(4) {
+      background: linear-gradient(180deg, #4d96ff, #2980b9);
+      box-shadow: 0 8px 0 #1a5f8a, 0 10px 20px rgba(77,150,255,0.4);
+    }
+    .key:nth-child(5) {
+      background: linear-gradient(180deg, #c77dff, #8e44ad);
+      box-shadow: 0 8px 0 #5b2c6f, 0 10px 20px rgba(199,125,255,0.4);
+    }
+
+    .key:active,
+    .key.pressed {
+      transform: translateY(6px);
+      filter: brightness(1.15);
+    }
+
+    .key:nth-child(1):active, .key:nth-child(1).pressed {
+      box-shadow: 0 2px 0 #7b241c, 0 4px 12px rgba(255,107,107,0.5);
+    }
+    .key:nth-child(2):active, .key:nth-child(2).pressed {
+      box-shadow: 0 2px 0 #9a6310, 0 4px 12px rgba(255,217,61,0.5);
+    }
+    .key:nth-child(3):active, .key:nth-child(3).pressed {
+      box-shadow: 0 2px 0 #1a7a43, 0 4px 12px rgba(107,203,119,0.5);
+    }
+    .key:nth-child(4):active, .key:nth-child(4).pressed {
+      box-shadow: 0 2px 0 #1a5f8a, 0 4px 12px rgba(77,150,255,0.5);
+    }
+    .key:nth-child(5):active, .key:nth-child(5).pressed {
+      box-shadow: 0 2px 0 #5b2c6f, 0 4px 12px rgba(199,125,255,0.5);
+    }
+
+    .hint {
+      margin-top: 30px;
+      color: rgba(255,255,255,0.35);
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+    }
+
+    .ripple {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: rippleOut 0.6s ease-out forwards;
+    }
+
+    @keyframes rippleOut {
+      from { opacity: 0.6; transform: scale(0); }
+      to   { opacity: 0;   transform: scale(3); }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🎹 Piánko</h1>
+
+<div class="piano">
+  <button class="key" data-note="C4" data-key="a"><span>A &nbsp; Do</span></button>
+  <button class="key" data-note="E4" data-key="s"><span>S &nbsp; Mi</span></button>
+  <button class="key" data-note="G4" data-key="d"><span>D &nbsp; Sol</span></button>
+  <button class="key" data-note="A4" data-key="f"><span>F &nbsp; La</span></button>
+  <button class="key" data-note="C5" data-key="g"><span>G &nbsp; Do</span></button>
+</div>
+
+<p class="hint">Klikni myší nebo stiskni klávesy A S D F G</p>
+
+<script>
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const frequencies = {
+    C4: 261.63,
+    E4: 329.63,
+    G4: 392.00,
+    A4: 440.00,
+    C5: 523.25
+  };
+
+  function playNote(freq) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 1.2);
+  }
+
+  function triggerKey(btn) {
+    const note = btn.dataset.note;
+    playNote(frequencies[note]);
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 150);
+  }
+
+  document.querySelectorAll('.key').forEach(btn => {
+    btn.addEventListener('mousedown', e => {
+      if (ctx.state === 'suspended') ctx.resume();
+      triggerKey(btn);
+    });
+  });
+
+  const keyMap = {};
+  document.querySelectorAll('.key').forEach(btn => {
+    keyMap[btn.dataset.key] = btn;
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const btn = keyMap[e.key.toLowerCase()];
+    if (btn) {
+      if (ctx.state === 'suspended') ctx.resume();
+      triggerKey(btn);
+    }
+  });
+</script>
+</body>
+</html>
